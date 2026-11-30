@@ -8,3 +8,5 @@ venv
 dist/
 __pycache__/
 *.pyc
+# 本地助手工作目录
+.workbuddy/
