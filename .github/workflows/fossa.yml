@@ -1,0 +1,102 @@
+name: FOSSA
+
+# 定时重扫已发布产物，补上「构建即扫描」留下的空窗。
+#
+# 为什么需要这个工作流：本仓的 FOSSA 上传挂在 _image.yml 的构建步骤里，只有 tag 推送
+# 或手动 dispatch 才会执行。仓库长期不发版就不会再扫一次，而 CVE 库与许可证元数据是
+# 随时间变化的——不重扫，新披露的漏洞不会出现在面板上，扫描时间也停在最后一次构建。
+#
+# 这里只做 analyze：拉取已发布的 wheelhouse 镜像、从 /wheels 取出构建期实测的
+# fossa-deps.yml，交给 upload-fossa.sh 上报。不构建、不发布、不改任何镜像。
+#
+# revision 用最近一个 git tag，与 tag 推送时的 revision 同名：重扫覆盖同一条 revision，
+# 不在 FOSSA 里堆出一串历史。取不到 tag 时退回滚动 tag + 固定 revision。
+on:
+  schedule:
+    # 每日 03:27 UTC（北京时间 11:27），与另外两个镜像仓错开
+    - cron: '27 3 * * *'
+  workflow_dispatch:
+    inputs:
+      wheelhouse_tag:
+        description: '要扫描的 wheelhouse tag；留空 = 按最近 tag 推导，推导出的 tag 不存在时退到滚动 tag'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+# FOSSA 的 issue 视图按最后上传的 revision 决定，同一时间只跑一份，避免互相顶掉 latest
+concurrency:
+  group: fossa-scheduled
+  cancel-in-progress: true
+
+env:
+  IMAGE: docker.io/a76yyyy/ddddocr
+  FOSSA_PROJECT: ddddocr-docker
+  FOSSA_MODE: analyze
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # git describe 需要 tag，浅克隆取不到
+          fetch-depth: 0
+
+      - name: Resolve wheelhouse tag
+        id: wh
+        env:
+          INPUT_TAG: ${{ inputs.wheelhouse_tag }}
+        run: |
+          set -euo pipefail
+          ver=$(git describe --tags --abbrev=0 2>/dev/null || true)
+          tag="${INPUT_TAG:-}"
+          if [ -z "$tag" ] && [ -n "$ver" ] \
+             && docker manifest inspect "${IMAGE}:${ver}-wheelhouse" >/dev/null 2>&1; then
+            tag="${ver}-wheelhouse"
+          fi
+          # 推导不出、或推导出的 tag 已被清理（例如只保留了滚动 tag）时退到滚动 tag
+          tag="${tag:-wheelhouse}"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "revision=${ver:-scheduled}" >> "$GITHUB_OUTPUT"
+          echo "扫描 ${IMAGE}:${tag}，revision=${ver:-scheduled}"
+
+      - name: Install fossa-cli
+        run: |
+          set -euo pipefail
+          curl -sSL -H 'Cache-Control: no-cache' \
+            https://raw.githubusercontent.com/fossas/fossa-cli/master/install-latest.sh | bash
+          # 安装脚本在 runner 上装到 /usr/local/bin，非 runner 环境可能装到 ~/.local/bin
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          fossa --version || true
+
+      - name: Export /wheels from published image
+        env:
+          WH_TAG: ${{ steps.wh.outputs.tag }}
+        run: |
+          set -euo pipefail
+          ref="${IMAGE}:${WH_TAG}"
+          # 许可证义务与架构无关（apk 集合相同，只有 locator 的 arch 字段不同），
+          # 固定取 amd64，与 _image.yml 里只让 linux/amd64 上传的口径一致
+          docker pull -q --platform linux/amd64 "$ref"
+          # wheelhouse 是 FROM scratch，指定一个占位命令才能 create；不会被执行
+          docker create --name wh "$ref" sh >/dev/null
+          mkdir -p dist
+          docker cp wh:/wheels dist/wheels
+          docker rm -f wh >/dev/null
+          ls -l dist/wheels
+          if [ ! -f dist/wheels/fossa-deps.yml ]; then
+            echo "::error::${ref} 里没有 /wheels/fossa-deps.yml，合规产物缺失，无法上报"
+            exit 1
+          fi
+
+      - name: Report to FOSSA
+        env:
+          FOSSA_API_KEY: ${{ secrets.FOSSA_API_KEY }}
+          FOSSA_REVISION: ${{ steps.wh.outputs.revision }}
+          WHEELHOUSE: dist/wheels
+        # 与构建时同一份上传逻辑：缺 secret 自行跳过，上传失败只告警不阻断
+        run: sh .github/workflows/scripts/upload-fossa.sh
