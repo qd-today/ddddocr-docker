@@ -9,8 +9,8 @@ name: FOSSA
 # 这里只做 analyze：拉取已发布的 wheelhouse 镜像、从 /wheels 取出构建期实测的
 # fossa-deps.yml，交给 upload-fossa.sh 上报。不构建、不发布、不改任何镜像。
 #
-# revision 用最近一个 git tag，与 tag 推送时的 revision 同名：重扫覆盖同一条 revision，
-# 不在 FOSSA 里堆出一串历史。取不到 tag 时退回滚动 tag + 固定 revision。
+# revision 由「最近 tag + 扫描日期」组成：固定 revision 会被 FOSSA 去重而不重扫，
+# 日期后缀保证每次都是新 revision，从而重新执行依赖分析与漏洞匹配。
 on:
   schedule:
     # 每日 03:27 UTC（北京时间 11:27），与另外两个镜像仓错开
@@ -60,9 +60,13 @@ jobs:
           fi
           # 推导不出、或推导出的 tag 已被清理（例如只保留了滚动 tag）时退到滚动 tag
           tag="${tag:-wheelhouse}"
+          # revision 必须每次不同：FOSSA 对已知 revision 会跳过重扫，CLI 上传的
+          # custom+ 项目又没有「Rebuild」入口，用固定 revision 只会重传旧结果，
+          # 漏洞库更新反映不出来。加日期后缀强制生成新 revision，触发真实分析。
+          rev="${ver:-unknown}-scan-$(date -u +%Y%m%d)"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "revision=${ver:-scheduled}" >> "$GITHUB_OUTPUT"
-          echo "扫描 ${IMAGE}:${tag}，revision=${ver:-scheduled}"
+          echo "revision=$rev" >> "$GITHUB_OUTPUT"
+          echo "扫描 ${IMAGE}:${tag}，revision=$rev"
 
       - name: Install fossa-cli
         run: |
