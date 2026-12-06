@@ -61,12 +61,12 @@ ARG PIP_MIRROR=""
 ARG GIT_DOMAIN=https://github.com
 ARG DDDDOCR_REF=master
 ARG DDDDOCR_VERSION=""
-ARG OPENCV_VERSION=5.0.0
+ARG OPENCV_VERSION=5.1.0
 # wheel 里的 Version 字段跟随 PyPI 的 opencv-python-headless：OpenCV 的 Python 包
-# 版本号是「<上游版本>.<构建号>」，PyPI 上是 5.0.0.93。下游（qd）用 uv lock 解析
+# 版本号是「<上游版本>.<构建号>」，PyPI 上是 5.1.0.95。下游（qd）用 uv lock 解析
 # 依赖时只能看到 PyPI 的版本号，wheelhouse 若标成 5.0.0 就永远对不上，sync 会失败。
-# 源码 tag 仍是 5.0.0，两者刻意分开。
-ARG OPENCV_WHEEL_VERSION=5.0.0.93
+# 源码 tag 仍是 5.1.0，两者刻意分开。
+ARG OPENCV_WHEEL_VERSION=5.1.0.95
 # OpenCV 的 CPU 基线优化开关（opt-in，留空 = OpenCV 默认行为）。
 # 仅 armv7 有意义：ARM32 上 NEON 是可选扩展，OpenCV 默认不启用（Baseline 为空）。
 ARG OPENCV_CPU_BASELINE=""
@@ -164,7 +164,7 @@ RUN set -eux; \
             # OpenCV 5.0.0 的通用 SIMD 层在 VSX 上有回归：warp_kernels.simd.hpp 里
             # v_fma 不接受 int32、addr_1 未声明，而 ppc64le 的默认 CPU_BASELINE 正是
             # VSX（OpenCVCompilerOptimizations.cmake）。退回标量实现才能编过。
-            # 4.14.0 没有这个回归；等 5.0.x 修复后可撤掉。
+            # 4.14.0 没有这个回归；5.1.0 尚未验证是否修复，仍退回标量实现。
             [ -n "${cmake_baseline}" ] || cmake_baseline="-DCPU_BASELINE=NONE -DCPU_DISPATCH=" ;; \
         riscv64) cmake_proc=riscv64 ;; \
         loong64) cmake_proc=loongarch64 ;; \
@@ -303,12 +303,12 @@ ARG APK_MIRROR=""
 ARG PIP_MIRROR=""
 ARG ONNX_VERSION=1.24.4
 ARG NUMPY_VERSION=2.4.6
-ARG OPENCV_VERSION=5.0.0
+ARG OPENCV_VERSION=5.1.0
 # wheel 里的 Version 字段跟随 PyPI 的 opencv-python-headless：OpenCV 的 Python 包
-# 版本号是「<上游版本>.<构建号>」，PyPI 上是 5.0.0.93。下游（qd）用 uv lock 解析
+# 版本号是「<上游版本>.<构建号>」，PyPI 上是 5.1.0.95。下游（qd）用 uv lock 解析
 # 依赖时只能看到 PyPI 的版本号，wheelhouse 若标成 5.0.0 就永远对不上，sync 会失败。
-# 源码 tag 仍是 5.0.0，两者刻意分开。
-ARG OPENCV_WHEEL_VERSION=5.0.0.93
+# 源码 tag 仍是 5.1.0，两者刻意分开。
+ARG OPENCV_WHEEL_VERSION=5.1.0.95
 ARG PILLOW_VERSION=13.0.0
 ARG DDDDOCR_VERSION=""
 
