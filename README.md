@@ -22,7 +22,7 @@ docker run --rm -v "$PWD/captcha.png:/c.png" a76yyyy/ddddocr:latest \
 
 ```dockerfile
 # syntax=docker/dockerfile:1.7
-FROM alpine:3.24
+FROM alpine:3.25
 RUN --mount=type=bind,from=a76yyyy/ddddocr:wheelhouse,source=/wheels,target=/w1 \
     --mount=type=bind,from=a76yyyy/onnxruntime:wheelhouse,source=/wheels,target=/w2 \
     apk add --no-cache $(cat /w1/system-packages.txt) uv && \
@@ -31,7 +31,7 @@ RUN --mount=type=bind,from=a76yyyy/ddddocr:wheelhouse,source=/wheels,target=/w1 
         --extra-index-url file:///w1/simple \
         --extra-index-url file:///w2/simple \
         "ddddocr==1.6.1" "opencv-python-headless==5.1.0.95" "pillow==13.0.0" \
-        "onnxruntime==1.24.4" "numpy==2.4.6"
+        "onnxruntime==1.30.0" "numpy==2.5.5"
 ```
 
 | 写法 | 原因 |
@@ -47,12 +47,12 @@ RUN --mount=type=bind,from=a76yyyy/ddddocr:wheelhouse,source=/wheels,target=/w1 
 
 | 组件 | wheelhouse | runtime |
 |---|---|---|
-| 基础镜像 | `scratch` | `alpine:3.24`；loong64 为 `ghcr.io/loong64/alpine:3.24` |
+| 基础镜像 | `scratch` | `alpine:3.25`；loong64 为 `ghcr.io/loong64/alpine:3.25` |
 | Python | — | 3.14 |
 | ddddocr | 1.6.1（`py3-none-any`） | 同左 |
 | OpenCV | 5.1.0（`musllinux_1_2`） | 同左 |
 | Pillow | 13.0.0（`musllinux_1_2`） | 同左 |
-| onnxruntime / numpy | —（在 onnxruntime 的 wheelhouse 里） | 1.24.4 / 2.4.6 |
+| onnxruntime / numpy | —（在 onnxruntime 的 wheelhouse 里） | 1.30.0 / 2.5.5 |
 | 额外系统包 | — | `bash`、`tzdata`、`ca-certificates`、`icu-data-en` |
 | 内容位置 | `/wheels` | `/usr/lib/python3.14/site-packages` |
 
@@ -71,7 +71,7 @@ RUN --mount=type=bind,from=a76yyyy/ddddocr:wheelhouse,source=/wheels,target=/w1 
 Python 绑定（Alpine 配方 `arch="all !s390x !x86"`；armhf 被 `py3-flatbuffers` 挡住），
 而 ddddocr 没有 onnxruntime 就跑不起来。
 
-loong64 构建需 `--build-arg BASE_IMAGE=ghcr.io/loong64/alpine:3.24`（Docker Hub 官方
+loong64 构建需 `--build-arg BASE_IMAGE=ghcr.io/loong64/alpine:3.25`（Docker Hub 官方
 alpine 无此架构）。
 
 ## 标签
@@ -79,7 +79,7 @@ alpine 无此架构）。
 | 标签 | 内容 |
 |---|---|
 | `<ver>-wheelhouse` | `scratch` + `/wheels`：三个 wheel、`SHA256SUMS`、`system-packages.txt`、PEP 503 索引 |
-| `<ver>` | `alpine:3.24` + Python 3.14 + 上述包（含 onnxruntime / numpy） |
+| `<ver>` | `alpine:3.25` + Python 3.14 + 上述包（含 onnxruntime / numpy） |
 | `wheelhouse` / `latest` | 上面两者的滚动标签 |
 | `dev` / `dev-wheelhouse` | 上面两者的开发版，跟随 main 分支的最新构建 |
 
@@ -110,10 +110,10 @@ docker buildx build --platform linux/arm64 --target wheel-from-artifacts \
 
 | 参数 | 默认 | 说明 |
 |---|---|---|
-| `ALPINE_VERSION` | `3.24` | 决定 Python 版本与 wheel 的 `cpXX` tag |
-| `BASE_IMAGE` | `alpine:${ALPINE_VERSION}` | loong64 传 `ghcr.io/loong64/alpine:3.24` |
-| `ONNX_WHEELHOUSE` | `a76yyyy/onnxruntime:1.24.4-wheelhouse` | onnxruntime / numpy 的来源 |
-| `ONNX_VERSION` / `NUMPY_VERSION` | `1.24.4` / `2.4.6` | 与上面的 wheelhouse 内容不一致时构建失败 |
+| `ALPINE_VERSION` | `3.25` | 决定 Python 版本与 wheel 的 `cpXX` tag |
+| `BASE_IMAGE` | `alpine:${ALPINE_VERSION}` | loong64 传 `ghcr.io/loong64/alpine:3.25` |
+| `ONNX_WHEELHOUSE` | `a76yyyy/onnxruntime:1.30.0-wheelhouse` | onnxruntime / numpy 的来源 |
+| `ONNX_VERSION` / `NUMPY_VERSION` | `1.30.0` / `2.5.5` | 与上面的 wheelhouse 内容不一致时构建失败 |
 | `OPENCV_VERSION` | `5.1.0` | 源码版本 |
 | `OPENCV_CPU_BASELINE` | 空 | `NEON` 让 armv7 的 OpenCV 以 NEON 为基线 |
 | `PILLOW_VERSION` | `13.0.0` | 源码版本 |
@@ -164,7 +164,7 @@ docker buildx build --platform linux/arm64 --target wheel-from-artifacts \
   **但它不是官方版的等价物**：官方 headless 版是完整模块（video / photo / dnn 等俱全），
   本仓库只保留 core / imgproc / imgcodecs，也没有 `cv2.data` 的级联文件。
   发行名保持一致的意义是：用户改从 PyPI 安装同名包，就换回功能完整的官方版，配置不用动。
-- wheel 的 `cp314` 与 `alpine:3.24` 的 Python 3.14 绑定；换 Python 小版本需要重新构建。
+- wheel 的 `cp314` 与 `alpine:3.25` 的 Python 3.14 绑定；换 Python 小版本需要重新构建。
 
 ## 维护者
 
@@ -180,9 +180,9 @@ docker buildx build --platform linux/arm64 --target wheel-from-artifacts \
 | `pillow_version` | Pillow 源码版本（自编 wheel，不链 libimagequant） | 13.0.0 |
 | `ddddocr_version` | ddddocr 版本，同时是 runtime 镜像的 tag | 跟随 git ref |
 | `ddddocr_ref` | ddddocr 的 git ref（分支 / tag / SHA） | 上游默认分支 |
-| `onnx_version` | onnxruntime 版本，同时决定用哪个 wheelhouse 镜像 | 1.24.4 |
-| `numpy_version` | numpy 版本（由 onnxruntime 的 wheelhouse 提供） | 2.4.6 |
-| `alpine_version` | alpine 版本，决定 Python 小版本与 wheel 的 cpXX tag | 3.24 |
+| `onnx_version` | onnxruntime 版本，同时决定用哪个 wheelhouse 镜像 | 1.30.0 |
+| `numpy_version` | numpy 版本（由 onnxruntime 的 wheelhouse 提供） | 2.5.5 |
+| `alpine_version` | alpine 版本，决定 Python 小版本与 wheel 的 cpXX tag | 3.25 |
 
 `onnxruntime` 与 `numpy` 来自 Alpine 的 apk 预编译包，版本受 apk 仓限制：参数只能钉住 apk
 里已有的版本，apk 更新后再改这里（版本对不上时构建会在断言处失败，不会产出错标版本的 wheel）。

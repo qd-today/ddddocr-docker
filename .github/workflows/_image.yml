@@ -45,7 +45,7 @@ on:
       alpine_version:
         description: 'alpine 版本，决定 Python 小版本与 wheel 的 cpXX tag'
         type: string
-        default: '3.24'
+        default: '3.25'
       opencv_version:
         description: 'OpenCV 源码版本（自编最小化 wheel）'
         type: string
@@ -57,11 +57,11 @@ on:
       onnx_version:
         description: 'onnxruntime 版本，同时决定用哪个 wheelhouse 镜像'
         type: string
-        default: '1.24.4'
+        default: '1.30.0'
       numpy_version:
         description: 'numpy 版本（由 onnxruntime 的 wheelhouse 提供）'
         type: string
-        default: '2.4.6'
+        default: '2.5.5'
       dddocr_version:
         description: 'ddddocr 版本，同时是 runtime 镜像的 tag'
         type: string
@@ -569,7 +569,7 @@ jobs:
           }
 
           # 标签归属与 qd 一致，两族互斥：
-          #   tag 推送              -> 版本 tag + 滚动 tag（1.24.4 / latest、1.24.4-wheelhouse / wheelhouse）
+          #   tag 推送              -> 版本 tag + 滚动 tag（1.30.0 / latest、1.30.0-wheelhouse / wheelhouse）
           #   main 推送 / dispatch    -> 只推进 dev（dev / dev-wheelhouse）
           # latest 始终追最近一次 tag，所以只有 tag 推送能移动它。
           if [ "${{ startsWith(github.ref, 'refs/tags/') }}" = "true" ]; then

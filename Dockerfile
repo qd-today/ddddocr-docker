@@ -16,9 +16,8 @@
 # 三个包各自解决的问题：
 #   * opencv —— apk 的 py3-opencv 会拖进 Qt6 / OpenGL / FFmpeg（约 236MB），PyPI 也没有
 #     musllinux 轮子，所以自编最小化版本（core / imgproc / imgcodecs + Python 绑定）。
-#   * Pillow —— Alpine 3.24 只有 12.2.0，JPEG/TIFF/FPX 解码的 5 条堆溢出要 13.0.0 才修；
-#     且 apk 的 py3-pillow 链了 GPL-3.0 的 libimagequant，自编时不给 libimagequant-dev
-#     就不会链上（Pillow 本体是 MIT-CMU）。
+#   * Pillow —— apk 的 py3-pillow 链了 GPL-3.0 的 libimagequant，自编时不给
+#     libimagequant-dev 就不会链上（Pillow 本体是 MIT-CMU）。
 #   * onnxruntime / numpy —— 不在本仓库编译，取自 a76yyyy/onnxruntime:<ver>-wheelhouse
 #     （bind mount 其 /wheels）。libprotobuf-lite 已 bundle 在 onnxruntime.libs/ 里，
 #     所以不再 apk add。
@@ -27,11 +26,11 @@
 #   docker buildx build --platform linux/arm64 --target wheel --output type=local,dest=./dist .
 #   docker buildx build --platform linux/arm64 --target runtime -t ddddocr:test .
 
-ARG ALPINE_VERSION=3.24
+ARG ALPINE_VERSION=3.25
 # loong64 没有官方 alpine 镜像，得走 ghcr.io/loong64/alpine，所以基座做成参数
 ARG BASE_IMAGE=alpine:${ALPINE_VERSION}
 # onnxruntime / numpy 的来源（同仓库另一条流水线的产物）
-ARG ONNX_WHEELHOUSE=a76yyyy/onnxruntime:1.24.4-wheelhouse
+ARG ONNX_WHEELHOUSE=a76yyyy/onnxruntime:1.30.0-wheelhouse
 
 ########################################################################
 # 外来的 wheelhouse：只是把 /wheels 借给下面两个阶段用
@@ -71,7 +70,7 @@ ARG OPENCV_WHEEL_VERSION=5.1.0.95
 # 仅 armv7 有意义：ARM32 上 NEON 是可选扩展，OpenCV 默认不启用（Baseline 为空）。
 ARG OPENCV_CPU_BASELINE=""
 ARG PILLOW_VERSION=13.0.0
-ARG NUMPY_VERSION=2.4.6
+ARG NUMPY_VERSION=2.5.5
 ARG AUDITWHEEL_VERSION=6.8.2
 ARG TARGETARCH
 
@@ -301,8 +300,8 @@ FROM ${BASE_IMAGE} AS runtime
 
 ARG APK_MIRROR=""
 ARG PIP_MIRROR=""
-ARG ONNX_VERSION=1.24.4
-ARG NUMPY_VERSION=2.4.6
+ARG ONNX_VERSION=1.30.0
+ARG NUMPY_VERSION=2.5.5
 ARG OPENCV_VERSION=5.1.0
 # wheel 里的 Version 字段跟随 PyPI 的 opencv-python-headless：OpenCV 的 Python 包
 # 版本号是「<上游版本>.<构建号>」，PyPI 上是 5.1.0.95。下游（qd）用 uv lock 解析
